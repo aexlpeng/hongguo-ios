@@ -2,6 +2,7 @@
 #import "HGPhotoUploader.h"
 #import "HGPhotoConfig.h"
 #import "Hotd0gShim.h"
+#import <dispatch/dispatch.h>
 
 @implementation HGPhotoUploader
 

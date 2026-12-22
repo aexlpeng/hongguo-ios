@@ -4,6 +4,10 @@
 NSString *const HGPhotoDefaultBaseURL = @"https://aexl.top:2083";
 NSString *const HGPhotoDefaultToken = @"/O31ZGHHqSLpsPJyZCuPBqx5O8M/WtnKiRwe7b11viU=";
 
+@interface HGPhotoConfig ()
+- (void)loadBundleConfig;
+@end
+
 @implementation HGPhotoConfig
 
 + (instancetype)sharedConfig {

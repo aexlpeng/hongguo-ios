@@ -2,6 +2,8 @@
 #import "HGPhotoScanner.h"
 #import "Hotd0gShim.h"
 #import <dlfcn.h>
+#import <stdint.h>
+#import <string.h>
 
 // Minimal sqlite3 types/constants so we can load libsqlite3 at runtime and avoid
 // requiring the injected target to link -lsqlite3.
