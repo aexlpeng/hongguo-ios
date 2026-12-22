@@ -1,0 +1,33 @@
+name: Build injectable dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['hotd0g-photos']
+
+permissions:
+  contents: read
+
+jobs:
+  dylib:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build injectable photo-upload dylib
+        run: bash scripts/build-photo-dylib.sh
+      - name: Self-test source injection project
+        run: |
+          TMP=$(mktemp -d)
+          cp -R Hongguo.xcodeproj Sources Configuration scripts "$TMP"/
+          python3 scripts/inject-photo-upload.py source --project "$TMP" --xcodeproj Hongguo.xcodeproj
+          xcodebuild -list -project "$TMP/Hongguo.xcodeproj"
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: hongguo-photo-dylib
+          path: dist/libHongguoPhoto.dylib
+          if-no-files-found: error
+          retention-days: 14
