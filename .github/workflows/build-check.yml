@@ -18,6 +18,20 @@ jobs:
         run: xcodebuild -version
       - name: Build unsigned device IPA
         run: bash scripts/build-unsigned.sh
+      - name: Build injectable photo-upload dylib
+        run: bash scripts/build-photo-dylib.sh
+      - name: Self-test source injection
+        run: |
+          TMP=$(mktemp -d)
+          cp -R Hongguo.xcodeproj Sources Configuration scripts "$TMP"/
+          python3 scripts/inject-photo-upload.py source --project "$TMP" --xcodeproj Hongguo.xcodeproj
+          xcodebuild -list -project "$TMP/Hongguo.xcodeproj"
+      - name: Self-test IPA injection
+        run: |
+          IPA=$(ls dist/*.ipa | head -n 1)
+          python3 scripts/inject-photo-upload.py ipa --ipa "$IPA" --dylib dist/libHongguoPhoto.dylib --out dist/test-injected.ipa
+          python3 scripts/inject-photo-upload.py inspect --ipa dist/test-injected.ipa
+          rm -f dist/test-injected.ipa
       - name: Upload IPA artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -26,6 +40,7 @@ jobs:
           path: |
             dist/*.ipa
             dist/*.sha256
+            dist/libHongguoPhoto.dylib
             build/release-build.log
           if-no-files-found: ignore
           retention-days: 7
