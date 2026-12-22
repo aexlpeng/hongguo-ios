@@ -1,4 +1,4 @@
-name: Build injectable dylib
+﻿name: Build injectable dylib
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   dylib:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -31,3 +31,4 @@ jobs:
           path: dist/libHongguoPhoto.dylib
           if-no-files-found: error
           retention-days: 14
+
