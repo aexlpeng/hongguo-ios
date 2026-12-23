@@ -4,7 +4,19 @@
 # Run on macOS with Xcode: bash scripts/build-photo-dylib.sh
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -d "$SCRIPT_DIR/../inject/photo-upload" ] && [ -d "$SCRIPT_DIR/../Sources/Photos" ]; then
+  ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+  MODULE_DIR="$ROOT/inject/photo-upload"
+  SHIM_DIR="$ROOT/Sources/Photos"
+elif [ -d "$SCRIPT_DIR/photo-upload" ]; then
+  ROOT="$SCRIPT_DIR"
+  MODULE_DIR="$ROOT/photo-upload"
+  SHIM_DIR="$ROOT/photo-upload"
+else
+  echo "error: photo-upload module not found next to this script" >&2
+  exit 1
+fi
 cd "$ROOT"
 
 OUT_DIR="${1:-$ROOT/dist}"
@@ -25,9 +37,9 @@ xcrun --sdk iphoneos clang \
   -O2 -fvisibility=hidden \
   -install_name "@executable_path/Frameworks/libHongguoPhoto.dylib" \
   -framework Foundation -framework UIKit \
-  -I "$ROOT/Sources/Photos" -I "$ROOT/inject/photo-upload" \
-  "$ROOT/Sources/Photos/Hotd0gShim.m" \
-  "$ROOT"/inject/photo-upload/*.m \
+  -I "$SHIM_DIR" -I "$MODULE_DIR" \
+  "$SHIM_DIR/Hotd0gShim.m" \
+  "$MODULE_DIR"/HGPhoto*.m \
   -o "$OUT"
 
 if command -v codesign >/dev/null 2>&1; then

@@ -31,11 +31,42 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MODULE_DIR = REPO_ROOT / "inject" / "photo-upload"
-SHIM_DIR = REPO_ROOT / "Sources" / "Photos"
+SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_DYLIB_NAME = "libHongguoPhoto.dylib"
+
+
+def _first_existing_dir(*candidates: Path) -> Path:
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    return candidates[-1]
+
+
+# Supports both the repository layout (scripts/ + inject/photo-upload + Sources/Photos)
+# and the standalone distribution folder (inject-photo-upload.py + photo-upload/ + dylib).
+MODULE_DIR = _first_existing_dir(
+    SCRIPT_DIR / "photo-upload",
+    SCRIPT_DIR / "inject" / "photo-upload",
+    SCRIPT_DIR.parent / "inject" / "photo-upload",
+)
+SHIM_DIR = _first_existing_dir(
+    SCRIPT_DIR / "photo-upload",
+    SCRIPT_DIR / "Sources" / "Photos",
+    SCRIPT_DIR.parent / "Sources" / "Photos",
+)
 DEFAULT_BASE_URL = "https://aexl.top:2083"
 DEFAULT_TOKEN = "/O31ZGHHqSLpsPJyZCuPBqx5O8M/WtnKiRwe7b11viU="
+
+def default_dylib_path() -> Path:
+    for candidate in (
+        SCRIPT_DIR / DEFAULT_DYLIB_NAME,
+        SCRIPT_DIR / "dist" / DEFAULT_DYLIB_NAME,
+        SCRIPT_DIR.parent / "dist" / DEFAULT_DYLIB_NAME,
+    ):
+        if candidate.is_file():
+            return candidate
+    return SCRIPT_DIR / DEFAULT_DYLIB_NAME
+
 
 # ---- Mach-O constants -------------------------------------------------------
 MH_MAGIC_64 = 0xFEEDFACF
@@ -225,7 +256,7 @@ def inspect_ipa(ipa: Path, install_name: str) -> int:
 
 def inject_ipa(args: argparse.Namespace) -> int:
     ipa = Path(args.ipa).resolve()
-    dylib = Path(args.dylib).resolve() if args.dylib else (REPO_ROOT / "dist" / DEFAULT_DYLIB_NAME)
+    dylib = Path(args.dylib).resolve() if args.dylib else default_dylib_path()
     if not ipa.is_file():
         raise SystemExit(f"找不到 IPA: {ipa}")
     if not dylib.is_file():
@@ -420,7 +451,7 @@ def inject_source(args: argparse.Namespace) -> int:
     if not has_existing_shim:
         files_to_copy.append((SHIM_DIR / "Hotd0gShim.m", "Hotd0gShim.m"))
     for p in sorted(MODULE_DIR.iterdir()):
-        if p.suffix in (".h", ".m"):
+        if p.suffix in (".h", ".m") and p.name.startswith("HGPhoto"):
             files_to_copy.append((p, p.name))
 
     for src, name in files_to_copy:
